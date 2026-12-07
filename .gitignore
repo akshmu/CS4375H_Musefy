@@ -1,0 +1,13 @@
+node_modules/
+frontend/dist/
+backend/.venv/
+__pycache__/
+*.pyc
+.env
+# generated from library.parquet at build time
+backend/data/*.sqlite
+backend/data/*.npz
+backend/data/*.joblib
+backend/data/*.json
+backend/data/*.csv
+# library.parquet IS committed
