@@ -17,6 +17,5 @@ export const api = {
   personal: (feedback) => call('/api/personal', { method: 'POST', body: { feedback } }),
   search: (q) => call(`/api/search?q=${encodeURIComponent(q)}`),
   art: (id) => call(`/api/art/${id}`),
-  importText: (text) => call('/api/import/text', { method: 'POST', body: { text } }),
   importLink: (url) => call('/api/import/link', { method: 'POST', body: { url } }),
 }

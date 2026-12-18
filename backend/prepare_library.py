@@ -1,13 +1,3 @@
-"""
-Turns data/library.parquet into the runtime artifacts (run at Render build time, and
-automatically on first local start):
-
-    data/library.sqlite   song text (title/artist/album) with indexes + full-text search.
-                          Strings live on disk, so 750k songs fit in Render's 512 MB RAM.
-    data/arrays.npz       numeric features as compact numpy arrays (row i == sqlite rowid i+1)
-    data/genre_tree.joblib  the decision tree (entropy / information gain) trained to predict genre
-    data/model_info.json  accuracy etc. for the UI
-"""
 import json
 import os
 import sqlite3
@@ -31,17 +21,17 @@ TREE = os.path.join(DATA, "genre_tree.joblib")
 INFO = os.path.join(DATA, "model_info.json")
 VERSION = 3  # bump to force a rebuild
 
-# (key, label, low text, high text, emoji, quiz question)
+# (key, label, low text, high text)
 SLIDERS = [
-    ("energy", "Energy", "Calm", "Intense", "⚡", "How much energy do you need right now?"),
-    ("valence", "Mood", "Melancholy", "Euphoric", "🌤️", "What's the mood — sad, happy, or somewhere between?"),
-    ("danceability", "Danceability", "Still", "Groovy", "💃", "How much do you want to move?"),
-    ("tempo", "Speed", "Slow", "Fast", "🏃", "Slow burn or fast-paced?"),
-    ("acousticness", "Acoustic", "Electronic", "Acoustic", "🎸", "Electronic production or acoustic instruments?"),
-    ("instrumentalness", "Instrumental", "Vocals", "Instrumental", "🎻", "Singing, or mostly instrumental?"),
-    ("speechiness", "Lyricism", "Melodic", "Wordy / Rap", "🎤", "Melodic hooks or lots of words?"),
-    ("year", "Era", "Classics", "Brand new", "📅", "Throwbacks or brand-new releases?"),
-    ("popularity", "Popularity", "Hidden gems", "Mainstream", "🔥", "Chart-toppers or hidden gems?"),
+    ("energy", "Energy", "Calm", "Intense"),
+    ("valence", "Mood", "Melancholy", "Euphoric"),
+    ("danceability", "Danceability", "Still", "Groovy"),
+    ("tempo", "Speed", "Slow", "Fast"),
+    ("acousticness", "Acoustic", "Electronic", "Acoustic"),
+    ("instrumentalness", "Instrumental", "Vocals", "Instrumental"),
+    ("speechiness", "Lyricism", "Melodic", "Wordy / Rap"),
+    ("year", "Era", "Classics", "Brand new"),
+    ("popularity", "Popularity", "Niche", "Mainstream"),
 ]
 FEATURES = [s[0] for s in SLIDERS]
 TREE_FEATURES = FEATURES[:-1]  # genre tree: audio features + era, not popularity

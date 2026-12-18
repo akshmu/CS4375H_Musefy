@@ -32,20 +32,15 @@ def clamp_count(b, default):
 
 
 # ----------------------------------------------------------------------- core API
-@app.get("/api/health")
-def health():
-    return {"ok": True, "songs": rec.n}
-
 
 @app.get("/api/meta")
 def meta():
     return {
-        "sliders": [{"key": k, "label": l, "low": lo, "high": hi, "emoji": e, "question": q}
-                    for k, l, lo, hi, e, q in SLIDERS],
+        "sliders": [{"key": k, "label": l, "low": lo, "high": hi}
+                    for k, l, lo, hi in SLIDERS],
         "genres": rec.genres,
         "model": rec.model_info,
         "quantiles": rec.quantiles,
-        "integrations": {"youtube": bool(imp.youtube_key())},
     }
 
 
@@ -96,19 +91,11 @@ def art(track_id):
 
 
 # ----------------------------------------------------------------------- imports (no logins)
-@app.post("/api/import/text")
-def import_text():
-    text = body().get("text", "")
-    if not text.strip():
-        return bad("Paste some songs first.")
-    return imp.resolve_pairs(rec, imp.parse_text(text)[:1000])
-
-
 @app.post("/api/import/link")
 def import_link():
     url = body().get("url", "")
     try:
-        items = imp.youtube_playlist_items(url) if "youtu" in url else imp.spotify_link_items(url)
+        items = imp.spotify_link_items(url)
     except ValueError as e:
         return bad(str(e))
     return imp.resolve_pairs(rec, items)

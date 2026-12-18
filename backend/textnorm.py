@@ -1,7 +1,7 @@
 import re
 
 _paren = re.compile(r"[\(\[].*?[\)\]]")
-_feat = re.compile(r"\b(feat\.?|ft\.?|featuring|with)\b.*$")
+_feat = re.compile(r"\b(feat\.?|ft\.?|featuring)\b.*$")
 _nonalnum = re.compile(r"[^\w]+")
 
 

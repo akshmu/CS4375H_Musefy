@@ -1,17 +1,3 @@
-"""
-ONE-TIME, run on your own machine (not on Render):
-    python build_library.py                 # top 750k songs from the 45M Hugging Face set
-    python build_library.py --rows 500000   # smaller
-    python build_library.py --from-csv data/spotify_tracks.csv   # stand-in from the old 114k CSV
-
-Writes backend/data/library.parquet (~40-60 MB), which is committed to Git. Render then
-turns it into a SQLite database + feature arrays at build time (prepare_library.py).
-
-The 45M dataset ("Embeat 45M Spotify Tracks", GD-Studio, CC BY-NC 4.0) is gated on Hugging Face:
-log in, open the dataset page, accept the terms, then put a read token in .env as HF_TOKEN=hf_...
-It is sorted by popularity (desc), so the top N rows of the first file are the N most popular songs.
-Only the needed columns of the needed row-groups are downloaded (a few hundred MB, not 9.5 GB).
-"""
 import argparse
 import os
 import time
@@ -70,31 +56,23 @@ def macro_genre(genres: str):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", type=int, default=750_000)
-    ap.add_argument("--from-csv", help="build a stand-in library from the old 114k Kaggle CSV")
     args = ap.parse_args()
     load_dotenv(os.path.join(HERE, "..", ".env"))
     con = duckdb.connect()
     t0 = time.time()
 
-    if args.from_csv:
-        src = f"""
-            SELECT track_id, track_name, split_part(artists, ';', 1) AS artist_name,
-                   md5(split_part(artists, ';', 1)) AS artist_id, album_name,
-                   md5(split_part(artists, ';', 1) || album_name) AS album_id, NULL::INT AS release_year,
-                   popularity::DOUBLE AS popularity, track_genre AS artist_genres, tempo, danceability, energy,
-                   speechiness, acousticness, instrumentalness, valence
-            FROM read_csv_auto('{args.from_csv}')"""
-    else:
-        token = os.environ.get("HF_TOKEN")
-        if not token:
-            raise SystemExit("Set HF_TOKEN=hf_... in the project .env first (see the README).")
-        con.execute(f"CREATE SECRET hf (TYPE huggingface, TOKEN '{token}')")
-        # over-fetch a bit: duplicates (same song on several releases) are removed below
-        src = f"""
-            SELECT track_id, track_name, artist_name, artist_id, album_name, album_id, release_year,
-                   popularity, artist_genres, tempo, danceability, energy, speechiness, acousticness,
-                   instrumentalness, valence
-            FROM '{HF_FILE}' LIMIT {int(args.rows * 1.3)}"""
+    token = os.environ.get("HF_TOKEN")
+    if not token:
+        raise SystemExit("Set HF_TOKEN=hf_... in the project .env first (see the README).")
+
+    con.execute(f"CREATE SECRET hf (TYPE huggingface, TOKEN '{token}')")
+
+    # over-fetch a bit: duplicates (same song on several releases) are removed below
+    src = f"""
+        SELECT track_id, track_name, artist_name, artist_id, album_name, album_id, release_year,
+                popularity, artist_genres, tempo, danceability, energy, speechiness, acousticness,
+                instrumentalness, valence
+        FROM '{HF_FILE}' LIMIT {int(args.rows * 1.3)}"""
 
     print("Reading source…")
     df = con.sql(f"""

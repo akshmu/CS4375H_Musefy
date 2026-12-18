@@ -1,23 +1,3 @@
-"""
-Muse.fy recommendation engine.
-
-Slider mode
-  1. Library          ~750k most popular songs (percentile-normalised audio features + era + popularity)
-  2. Genre filter     optional
-  3. Decision tree    DecisionTreeClassifier(criterion="entropy") trained to predict a song's genre.
-                      The slider vector is routed down the tree; we descend while the node still holds
-                      >= MIN_POOL songs. Every split is a narrowing stage in the UI.
-  4. k-NN             sklearn NearestNeighbors (weighted Euclidean) inside that subset.
-  5. Personal tree    a small decision tree trained on THIS user's ♥ / skip clicks re-ranks the
-                      k-NN candidates (supervised learning from feedback).
-
-Regenerate (relevance feedback)
-  Rocchio: target moves toward kept songs and away from skipped ones -> tree -> k-NN (+ songs by kept
-  artists) -> re-rank with artist / album / genre / era bonuses + the personal tree.
-
-For You (profile)
-  item-based k-NN around each profile song, re-ranked by taste-genre affinity (genre tree) + personal tree.
-"""
 from __future__ import annotations
 
 import json
@@ -285,11 +265,8 @@ class Recommender:
             liked_c = self.X[L].mean(axis=0)
             q = 0.35 * x + 0.65 * liked_c
             stages.append({"label": f"Steered toward your {len(L)} kept songs", "count": self.n})
-            if D:
-                q = q + 0.2 * (liked_c - self.X[D].mean(axis=0))
-                stages.append({"label": f"Steered away from {len(D)} skipped songs", "count": self.n})
         else:
-            q = x - (0.2 * (self.X[D].mean(axis=0) - x) if D else 0)
+            q = x
         q = np.clip(q, 0, 1).astype(np.float32)
 
         mask = self._mask(genres)

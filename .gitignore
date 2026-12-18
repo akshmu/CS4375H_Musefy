@@ -1,13 +1,30 @@
+# Frontend
 node_modules/
 frontend/dist/
-backend/.venv/
+
+# Python
+.venv/
+venv/
 __pycache__/
 *.pyc
+
+# Environment variables
 .env
-# generated from library.parquet at build time
+.env.*
+!.env.example
+
+# Generated database and model files
 backend/data/*.sqlite
 backend/data/*.npz
 backend/data/*.joblib
 backend/data/*.json
 backend/data/*.csv
-# library.parquet IS committed
+
+# Editor and development tools
+.claude/
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
