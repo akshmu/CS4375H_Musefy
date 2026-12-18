@@ -26,11 +26,13 @@ HF_FILE = "hf://datasets/GD-Studio/embeat_45m_spotify_tracks/data/train-00000-of
 # Everynoise micro-genres -> ~20 macro genres (first matching rule wins, checked genre by genre).
 GENRE_RULES = [
     ("k-pop", ["k-pop", "korean", "k-rap", "k-indie"]),
-    ("j-pop / anime", ["j-pop", "anime", "japanese", "j-rock", "vocaloid", "j-rap", "city pop"]),
-    ("desi", ["desi", "bollywood", "filmi", "punjabi", "indian", "tamil", "telugu", "hindi", "kannada", "malayalam"]),
+    ("j-pop / anime", ["j-pop", "anime", "japanese", "j-rock", "vocaloid", "j-rap", "city pop", "otacore"]),
+    ("kids", ["children", "ninos", "infantil", "kinder", "barnmusik", "cartoon", "nursery"]),
+    ("desi", ["desi", "bollywood", "filmi", "punjabi", "indian", "tamil", "telugu", "hindi", "kannada", "malayalam", "tollywood", "mollywood", "kollywood"]),
     ("latin", ["latin", "reggaeton", "urbano", "bachata", "salsa", "cumbia", "corrido", "mexican", "banda",
                "sierreno", "tropical", "sertanejo", "funk carioca", "brazilian", "mpb", "pagode", "forro",
-               "spanish", "argentin", "colombian", "chilean", "puerto rican", "flamenco", "tango"]),
+               "spanish", "argentin", "colombian", "chilean", "puerto rican", "flamenco", "tango", "ranchera",
+               "cuarteto", "grupera", "vallenato", "cubaton", "tierra caliente", "norteno", "mariachi"]),
     ("afrobeats", ["afro", "amapiano", "naija", "nigerian", "ghana", "south african", "bongo", "kenyan"]),
     ("hip-hop", ["hip hop", "rap", "trap", "drill", "grime", "boom bap", "phonk"]),
     ("r&b / soul", ["r&b", "soul", "motown", "funk", "quiet storm", "new jack swing", "disco"]),
@@ -39,7 +41,8 @@ GENRE_RULES = [
     ("punk / emo", ["punk", "emo", "post-hardcore", "screamo", "hardcore"]),
     ("christian", ["worship", "christian", "gospel", "ccm"]),
     ("jazz", ["jazz", "swing", "bossa nova", "bebop", "big band"]),
-    ("classical", ["classical", "orchestra", "baroque", "opera", "soundtrack", "score", "compositional", "choral"]),
+    ("classical / soundtrack", ["classical", "orchestra", "baroque", "opera", "soundtrack", "score", "compositional",
+                                "choral", "movie tunes", "broadway", "video game", "epicore", "show tunes"]),
     ("blues", ["blues"]),
     ("reggae", ["reggae", "dancehall", "ska", "dub"]),
     ("rock", ["rock", "grunge", "shoegaze", "britpop", "post-punk", "psychedelic"]),
@@ -47,8 +50,10 @@ GENRE_RULES = [
     ("electronic", ["edm", "house", "techno", "trance", "dubstep", "electro", "drum and bass", "dnb",
                     "big room", "hardstyle", "garage", "bass", "electronica", "idm", "breakbeat", "eurodance"]),
     ("folk / acoustic", ["folk", "singer-songwriter", "acoustic", "celtic"]),
-    ("chill / ambient", ["lo-fi", "lofi", "chill", "ambient", "sleep", "study", "meditation", "new age"]),
-    ("pop", ["pop", "boy band", "girl group", "teen", "europop", "schlager", "chanson", "adult standards"]),
+    ("chill / ambient", ["lo-fi", "lofi", "chill", "ambient", "sleep", "study", "meditation", "new age", "rain", "hz",
+                         "noise", "binaural", "lullaby", "environmental", "background", "healing", "piano cover"]),
+    ("pop", ["pop", "boy band", "girl group", "teen", "europop", "schlager", "chanson", "adult standards",
+             "sped up", "opm", "manele", "arabesk"]),
 ]
 
 
@@ -96,6 +101,7 @@ def main():
         WITH s AS ({src})
         SELECT * FROM s
         WHERE track_name IS NOT NULL AND artist_name IS NOT NULL AND energy IS NOT NULL
+          AND coalesce(artist_genres, '') NOT ILIKE '%hoerspiel%' AND coalesce(artist_genres, '') NOT ILIKE '%audiobook%'
         QUALIFY row_number() OVER (PARTITION BY lower(trim(track_name)), lower(trim(artist_name))
                                    ORDER BY popularity DESC, release_year ASC) = 1
         ORDER BY popularity DESC
@@ -103,6 +109,7 @@ def main():
     """).df()
     print(f"  {len(df):,} unique songs in {time.time() - t0:.0f}s")
 
+    df.loc[(df["release_year"] < 1900) | (df["release_year"] > 2030), "release_year"] = None
     df["genre"] = df["artist_genres"].fillna("").map(macro_genre)
     df["subgenre"] = df["artist_genres"].fillna("").str.split(",").str[0].str.strip()
     df = df.drop(columns=["artist_genres"])
