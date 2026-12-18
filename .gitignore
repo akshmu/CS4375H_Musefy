@@ -1,6 +1,7 @@
 # Frontend
 node_modules/
 frontend/dist/
+frontend/node_modules/
 
 # Python
 .venv/
